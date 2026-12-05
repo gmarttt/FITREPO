@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="app-version" content="2026-11-28 c">
 <title>FITFAT</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="application-name" content="FITFAT">
@@ -46,6 +47,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .wl{text-align:center;margin-bottom:14px;animation:pp .7s cubic-bezier(.2,1.6,.4,1) both}.wl span{display:block;font-size:18px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}.wl b{display:block;font-size:min(11vw,48px);font-weight:900;line-height:1.1;max-width:88vw;overflow-wrap:anywhere}
 button.chip{border:0;font:inherit;font-size:14px;color:inherit;cursor:pointer}.chip.n{background:#8883}
 .fab{position:fixed;left:max(14px,calc(50% - 246px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border-radius:50%;background:var(--ac);color:var(--acfg);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px #0005;z-index:10}.fab svg{width:22px;height:22px}.fab:active{transform:scale(.92)}
+#updb{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:35;display:flex;align-items:center;gap:10px;background:var(--ac);color:var(--acfg);padding:7px 8px 7px 16px;border-radius:99px;box-shadow:0 6px 20px #0006;font-size:14px;font-weight:600;max-width:94vw;white-space:nowrap}#updb .ub{background:var(--acfg);color:var(--ac);border-radius:99px;padding:7px 14px;font-weight:700}#updb .ux{opacity:.85;padding:4px 9px;font-size:16px}
 textarea{-webkit-user-select:text;user-select:text}
 .hh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:8px 0 10px}.hh .tk{margin:0}
 #auth{position:fixed;inset:0;z-index:45;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:calc(30px + env(safe-area-inset-top,0px)) 20px 40px}.acard{width:100%;max-width:380px}
@@ -319,10 +321,16 @@ function aiCopy(){var fb=function(){var t=document.createElement("textarea");t.v
 function aiCard(){var q=encodeURIComponent(AIP),st='style="display:block;text-align:center;text-decoration:none"',L=function(u,n){return'<a class="btn sec" '+st+' href="'+u+'" target="_blank" rel="noopener" onclick="aiCopy()">'+n+'</a>'};
 return'<div class="card"><b>Crear tu rutina con una IA</b><div class="note" style="margin:4px 0 8px">1. Pulsa tu IA: se copia el prompt y se abre su app o web.<br>2. Adjunta tu rutina (PDF o imagen) y envía.<br>3. Copia el bloque que te devuelva y pégalo en FITFAT (Ajustes → Rutina, o 💾 → «Pegar texto»).</div>'+L("https://claude.ai/new?q="+q,"✨ Crear con Claude")+L("https://gemini.google.com/app","✨ Crear con Gemini")+L("https://chatgpt.com/?q="+q,"💬 Crear con ChatGPT")+'<div class="note">El prompt ya lleva un ejemplo del formato, no hace falta adjuntar nada más que tu rutina. Si el cuadro de la IA aparece vacío (pasa a veces con Gemini), mantén pulsado y elige «Pegar».</div></div>'}
 /* ---- Actualizaciones ---- */
-var APPV="2026-11-28 a";
+var APPV=(document.querySelector('meta[name="app-version"]')||{}).content||"";
 function updCard(){return'<div class="card"><b>Actualizar la app</b><div class="note" style="margin:4px 0 8px">Si no ves los últimos cambios, pulsa aquí. No borra tus datos.</div><button class="btn sec" onclick="updApp()">🔄 Buscar actualización</button><div class="note" style="text-align:center;margin-top:8px">Versión '+APPV+'</div></div>'}
 async function updApp(){try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){var rs=await navigator.serviceWorker.getRegistrations();for(var i=0;i<rs.length;i++)await rs[i].unregister()}if(window.caches){var ks=await caches.keys();for(var j=0;j<ks.length;j++)await caches.delete(ks[j])}}catch(e){}location.reload()}
-var hid=0;document.addEventListener("visibilitychange",function(){if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>600000){hid=0;location.reload()}});
+/* ---- Aviso de versión nueva ---- */
+var UDIS="";
+async function chkUpd(){if(CLOUD||!APPV)return;try{var ctl=new AbortController(),u=location.href.split("#")[0].split("?")[0]+"?v="+Date.now(),r=await fetch(u,{cache:"no-store",headers:{Range:"bytes=0-4095"},signal:ctl.signal}),t="";
+if(r.body&&r.body.getReader){var rd=r.body.getReader(),dc=new TextDecoder(),n=0;while(n<4096){var c=await rd.read();if(c.done)break;n+=c.value.length;t+=dc.decode(c.value,{stream:true})}ctl.abort()}else t=(await r.text()).slice(0,4096);
+var m=/<meta name="app-version" content="([^"]*)"/.exec(t);if(m&&m[1]&&m[1]!==APPV&&m[1]!==UDIS)showUpd(m[1])}catch(e){}}
+function showUpd(v){if($("updb"))return;var b=document.createElement("div");b.id="updb";b.dataset.v=v;b.innerHTML='<span>🔄 Hay una versión nueva</span><button class="ub" onclick="updApp()">Actualizar</button><button class="ux" aria-label="Cerrar aviso" onclick="updHide()">✕</button>';document.body.appendChild(b)}
+function updHide(){var b=$("updb");if(b){UDIS=b.dataset.v||"";b.remove()}}
 /* ---- PWA ---- */
 function STD(){return window.navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)}
 function mani(p){try{var l=document.querySelector("link[rel=manifest]");if(!l){l=document.createElement("link");l.rel="manifest";document.head.appendChild(l)}var m={name:"FITFAT",short_name:"FITFAT",display:"standalone",orientation:"portrait",background_color:"#0b0b0f",theme_color:"#0b0b0f",start_url:location.href,icons:[{src:p,sizes:"512x512",type:"image/png",purpose:"any"},{src:p,sizes:"192x192",type:"image/png"}]};l.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(m))}catch(e){}}
@@ -373,6 +381,7 @@ function rtConfirm(){var t=($("rtt").value||"").trim();if(!t){st("Primero pega e
 pop('<h2>Revisa tu rutina</h2><div style="margin:6px 0 10px">Se han detectado <b>'+d.length+' días</b> y '+n+' ejercicios:</div><div style="max-height:42vh;overflow:auto">'+d.map(function(x){return'<b>'+esc(x.name)+'</b> <span class="sub">'+esc(x.muscle)+'</span>'+x.ex.map(function(e){return'<div class="hist"><span>'+esc(e.n)+'</span><b>'+esc(e.s)+' × '+esc(e.r)+'</b></div>'}).join("")+'<div style="height:10px"></div>'}).join("")+'</div>'+(has?'<div class="note">Ya tienes '+S.days.length+' días guardados. ¿Qué quieres hacer?</div><button class="btn" onclick="rtApply(false)">Añadir a mis días</button><button class="btn del" onclick="rtApply(true)">Reemplazar mi rutina</button>':'<button class="btn" onclick="rtApply(true)">Guardar rutina</button>'))}
 function rtApply(rep){var d=RT.map(function(x){return{id:uid(),name:x.name,muscle:x.muscle,ex:x.ex}});S.days=rep?d:S.days.concat(d);save();cp();panel();render();st("✓ Rutina guardada: "+d.length+" días.")}
 boot();
+setTimeout(chkUpd,4000);
 </script>
 </body>
 </html>

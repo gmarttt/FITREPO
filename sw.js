@@ -1,4 +1,4 @@
-// FITFAT · service worker v3
+// FITFAT · service worker v3.1
 // Red primero (ignorando la caché HTTP de GitHub) y, si no hay conexión, la copia guardada.
 const C = "fitfat-v3";
 
@@ -22,6 +22,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  if (r.headers.has("range")) return; // la comprobación de versión va directa a la red
   e.respondWith((async () => {
     const c = await caches.open(C);
     try {
