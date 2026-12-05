@@ -1,14 +1,12 @@
-// FITFAT · service worker v3.1
-// Red primero (ignorando la caché HTTP de GitHub) y, si no hay conexión, la copia guardada.
-const C = "fitfat-v3";
+// FITFAT · service worker v4
+// La app se guarda en el móvil y se abre desde ahí, sin descargarla otra vez.
+// Las versiones nuevas llegan con el aviso «Hay una versión nueva» (botón Actualizar).
+const C = "fitfat-v4";
+const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
   self.skipWaiting();
-  e.waitUntil(
-    caches.open(C).then(c =>
-      Promise.all(["./", "./index.html"].map(f => c.add(new Request(f, { cache: "reload" })).catch(() => {})))
-    )
-  );
+  e.waitUntil(caches.open(C).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))));
 });
 
 self.addEventListener("activate", e => {
@@ -25,15 +23,14 @@ self.addEventListener("fetch", e => {
   if (r.headers.has("range")) return; // la comprobación de versión va directa a la red
   e.respondWith((async () => {
     const c = await caches.open(C);
+    const hit = await c.match(r, { ignoreSearch: true });
+    if (hit) return hit; // ya está guardado: no se descarga nada
     try {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), r.mode === "navigate" ? 4000 : 8000);
-      const n = await fetch(r, { cache: "reload", signal: ctl.signal });
-      clearTimeout(t);
-      if (n && n.ok) c.put(r, n.clone());
+      const n = await fetch(r);
+      if (n && n.ok && n.type === "basic") c.put(r, n.clone());
       return n;
     } catch (err) {
-      return (await c.match(r)) || (await c.match("./index.html")) || (await c.match("./")) || Response.error();
+      return (await c.match("./index.html")) || Response.error();
     }
   })());
 });
